@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CampaignBuilder.Core/CampaignBuilder.Core.csproj" />
+    <Project Path="src/CampaignBuilder.GmApp/CampaignBuilder.GmApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CampaignBuilder.Architecture.Tests/CampaignBuilder.Architecture.Tests.csproj" />
+    <Project Path="tests/CampaignBuilder.Core.Tests/CampaignBuilder.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -2,6 +2,8 @@
 
 House rules: gm-builder-house-rules v1.3. Rebuild this file in the same change as any edit to the always-on core or to that skill.
 
+If the loaded house-rules skill's version differs from the version above, say so before starting.
+
 ## Always-on core
 
 Master copy: https://claude.ai/artifact/FSWN1XV8ZCqT9Uk6DswLCv
@@ -24,7 +26,20 @@ C7. The owner is new to programming. Use plain language and define each technica
 
 ## Commands
 
-Added with the solution in the next pull request (handoff 02): build, test and their healthy output.
+Run from the repo root. The examples show the plain output seen in Claude Code and CI; an interactive terminal may print a shorter summary.
+
+- `dotnet build` builds all four projects. Healthy output ends with:
+  ```
+  Build succeeded.
+      0 Warning(s)
+      0 Error(s)
+  ```
+- `dotnet test` runs every test project. Healthy output includes (the count grows as tests are added):
+  ```
+  Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 ms - CampaignBuilder.Architecture.Tests.dll (net10.0)
+  ```
+  CampaignBuilder.Core.Tests has no tests yet, so it also prints "No test is available in …CampaignBuilder.Core.Tests.dll"; that is expected and the exit code is still 0.
+- `dotnet format --verify-no-changes` checks formatting. Healthy output is empty, with exit code 0.
 
 ## Verifying your work
 
