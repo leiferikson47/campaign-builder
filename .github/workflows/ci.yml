@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 jobs:
   build:
     strategy:
@@ -16,6 +20,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -23,6 +29,33 @@ jobs:
         run: dotnet build
       - name: Test
         run: dotnet test
+      - name: Leak check canary
+        run: dotnet run --project tools/LeakCheck -- canary
+      - name: Leak check (tracked files)
+        run: dotnet run --project tools/LeakCheck -- scan tree
+      - name: Leak check (new commits)
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$PR_BASE"; head="$PR_HEAD"
+          else
+            head="$PUSH_AFTER"
+            if [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+              base="origin/main"
+            else
+              base="$PUSH_BEFORE"
+            fi
+          fi
+          dotnet run --project tools/LeakCheck -- scan range "$base" "$head"
       - name: Check formatting
-        if: runner.os == 'Linux'
         run: dotnet format --verify-no-changes
+      - name: Check CODEOWNERS covers the guard paths
+        if: runner.os == 'Linux'
+        run: dotnet run --project tools/LeakCheck -- check-codeowners

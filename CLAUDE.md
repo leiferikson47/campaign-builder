@@ -62,3 +62,11 @@ Run from the repo root. The examples show the plain output seen in Claude Code a
 11. Deliver small, complete, compilable pieces with their tests, the file path of each, and a plain-language explanation.
 12. Before adding any NuGet package, check that its license is compatible with Apache-2.0 and ask the owner.
 13. Private-aware notes live in CLAUDE.local.md, which Git ignores. Never copy anything from the private data folder into this repo.
+
+## Guards
+
+- The leak check runs before every git commit and git push. If it blocks, remove the flagged text; never work around the check.
+- Copying files from the private data folder into the repo is blocked.
+- Guard files, listed in .github/guard-paths.txt, can't be edited unless I started the session allowing them. If a hook blocks you, stop and ask me.
+- A block message never shows the matched name; open the file at the position it gives.
+- I am the only author: never add a Co-Authored-By trailer or a session link to a commit.
