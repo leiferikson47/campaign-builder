@@ -1,0 +1,13 @@
+# Code owners for the guard paths and Core (design doc 1.4, the GitHub review gate).
+# The developer relative's GitHub handle is added to these lines when the review gate becomes required.
+/.github/ @leiferikson47
+/.githooks/ @leiferikson47
+/.claude/ @leiferikson47
+/tools/LeakCheck/ @leiferikson47
+/tests/ @leiferikson47
+/CLAUDE.md @leiferikson47
+/.gitignore @leiferikson47
+/.gitattributes @leiferikson47
+/Directory.Build.props @leiferikson47
+/global.json @leiferikson47
+/src/CampaignBuilder.Core/ @leiferikson47

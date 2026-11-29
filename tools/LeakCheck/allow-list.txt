@@ -1,0 +1,70 @@
+goristro
+beholder
+mind flayer
+slaad
+modron
+pixie
+yugoloth
+fomorian
+yuan-ti
+gas spore
+myconid
+umber hulk
+drow mage
+Way of the Four Elements
+giant squid
+troglodyte
+toad
+centipede
+wasp
+Moradin
+rod of cancellation
+St. Cuthbert
+mountain dwarf
+dark elf
+wood elf
+forest gnome
+stout halfling
+City of Brass
+Street of Steel
+Gate of Ashes
+Sea of Fire
+palace of Dispater
+Dispater
+Ioun
+Hades
+Valhalla
+ogre mage
+mage apprentice
+Demon (type 1)
+Demon (type 2)
+Demon (type 3)
+Demon (type 4)
+Demon (type 5)
+Demon (type 6)
+Devil (greater)
+Devil (lesser)
+bolts of slaying
+Plane of Fire
+Plane of Water
+Plane of Air
+Plane of Earth
+Border Ethereal
+Deep Ethereal
+Nine Hells
+Elysium
+Elemental Plane of Fire
+Elemental Plane of Air
+Baldur's Gate
+Waterdeep
+crawler
+Pandemonium
+Olympus
+Knowledge
+Light
+Nature
+Tempest
+Trickery
+War
+Death
+Tiamat

@@ -6,5 +6,9 @@
   <Folder Name="/tests/">
     <Project Path="tests/CampaignBuilder.Architecture.Tests/CampaignBuilder.Architecture.Tests.csproj" />
     <Project Path="tests/CampaignBuilder.Core.Tests/CampaignBuilder.Core.Tests.csproj" />
+    <Project Path="tests/CampaignBuilder.LeakCheck.Tests/CampaignBuilder.LeakCheck.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LeakCheck/LeakCheck.csproj" />
   </Folder>
 </Solution>

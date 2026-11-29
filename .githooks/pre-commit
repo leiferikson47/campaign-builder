@@ -1,0 +1,8 @@
+#!/bin/sh
+# Leak check before each commit (see README, Setup).
+if ! command -v dotnet >/dev/null 2>&1; then
+  echo "pre-commit: dotnet not found on PATH, so the leak check can't run. Install the .NET SDK named in global.json, then commit again." >&2
+  exit 1
+fi
+root=$(git rev-parse --show-toplevel) || exit 1
+exec dotnet run --project "$root/tools/LeakCheck/LeakCheck.csproj" -- --repo "$root" scan staged

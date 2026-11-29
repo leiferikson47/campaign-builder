@@ -1,0 +1,10 @@
+/.github/
+/.githooks/
+/.claude/
+/tools/LeakCheck/
+/tests/
+/CLAUDE.md
+/.gitignore
+/.gitattributes
+/Directory.Build.props
+/global.json

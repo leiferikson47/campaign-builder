@@ -1,0 +1,33 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "Code written with Claude Code (an AI coding tool) under my direction; I reviewed and approved this change.",
+    "sessionUrl": false
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "dotnet",
+            "args": ["run", "--project", "${CLAUDE_PROJECT_DIR}/tools/LeakCheck/LeakCheck.csproj", "--", "--repo", "${CLAUDE_PROJECT_DIR}", "hook", "shell"],
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "dotnet",
+            "args": ["run", "--project", "${CLAUDE_PROJECT_DIR}/tools/LeakCheck/LeakCheck.csproj", "--", "--repo", "${CLAUDE_PROJECT_DIR}", "hook", "edit"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
