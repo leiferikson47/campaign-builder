@@ -17,4 +17,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CampaignBuilder.Core\CampaignBuilder.Core.csproj" />
+    <ProjectReference Include="..\..\src\CampaignBuilder.GmApp\CampaignBuilder.GmApp.csproj" />
+  </ItemGroup>
+
 </Project>

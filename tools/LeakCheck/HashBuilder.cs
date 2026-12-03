@@ -1,15 +1,22 @@
 namespace CampaignBuilder.LeakCheck;
 
-/// <summary>The sorted hashes, max-words and the counts that build-hashes prints.</summary>
+/// <summary>
+/// The sorted name hashes, the sorted joined-form hashes, max-words and the counts that build-hashes prints.
+/// </summary>
 public sealed record HashBuildResult(
     IReadOnlyList<string> SortedHashes,
     int MaxWords,
     int LinesRead,
     int BlankOrCommentDropped,
     int AllowListedDropped,
-    int DuplicatesDropped);
+    int DuplicatesDropped,
+    IReadOnlyList<string> SortedJoinedHashes);
 
-/// <summary>Turns names into hashes, dropping blank lines, # comments, allow-listed names and duplicates.</summary>
+/// <summary>
+/// Turns names into hashes, dropping blank lines, # comments, allow-listed names and duplicates.
+/// For each name of two or more words it also hashes the joined form (its normalized words with
+/// no space), unless that form equals an allow-listed name as written or with its spaces removed.
+/// </summary>
 public static class HashBuilder
 {
     public static HashBuildResult Build(IEnumerable<string> nameLines, AllowList allowList)
@@ -20,6 +27,10 @@ public static class HashBuilder
         int duplicates = 0;
         int maxWords = 0;
         var hashes = new HashSet<string>(StringComparer.Ordinal);
+        var joinedHashes = new HashSet<string>(StringComparer.Ordinal);
+        var allowedJoined = allowList.NormalizedNames
+            .Select(name => name.Replace(" ", string.Empty, StringComparison.Ordinal))
+            .ToHashSet(StringComparer.Ordinal);
         foreach (string line in nameLines)
         {
             linesRead++;
@@ -39,11 +50,18 @@ public static class HashBuilder
             }
             else
             {
-                maxWords = Math.Max(maxWords, normalized.Split(' ').Length);
+                int words = normalized.Split(' ').Length;
+                maxWords = Math.Max(maxWords, words);
+                string joined = normalized.Replace(" ", string.Empty, StringComparison.Ordinal);
+                if (words >= 2 && !allowedJoined.Contains(joined))
+                {
+                    joinedHashes.Add(NameNormalizer.HashNormalized(joined));
+                }
             }
         }
 
         List<string> sorted = hashes.Order(StringComparer.Ordinal).ToList();
-        return new HashBuildResult(sorted, maxWords, linesRead, blankOrComment, allowListed, duplicates);
+        List<string> sortedJoined = joinedHashes.Order(StringComparer.Ordinal).ToList();
+        return new HashBuildResult(sorted, maxWords, linesRead, blankOrComment, allowListed, duplicates, sortedJoined);
     }
 }

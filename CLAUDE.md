@@ -70,3 +70,5 @@ Run from the repo root. The examples show the plain output seen in Claude Code a
 - Guard files, listed in .github/guard-paths.txt, can't be edited unless I started the session allowing them. If a hook blocks you, stop and ask me.
 - A block message never shows the matched name; open the file at the position it gives.
 - I am the only author: never add a Co-Authored-By trailer or a session link to a commit.
+- A name not confirmed as printed in SRD 5.1 is never written in a repo file, commit, plan or pull request; refer to it by count.
+- If a hook reports a build error, retry once; never work around a hook.

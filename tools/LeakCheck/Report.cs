@@ -11,12 +11,25 @@ public sealed class Report
 
     public bool HasFindings => _findings.Count > 0;
 
+    /// <summary>True if at least one finding is for the authorship rule.</summary>
+    public bool HasAuthorshipFindings { get; private set; }
+
     /// <summary>Adds one finding per hit, as "location:line:column length=N hash=xxxxxxxx".</summary>
     public void AddHits(string location, IEnumerable<Hit> hits)
     {
         foreach (Hit hit in hits)
         {
             _findings.Add($"{location}:{hit.Line}:{hit.Column} length={hit.Length} hash={hit.HashPrefix}");
+        }
+    }
+
+    /// <summary>Adds one finding per line that breaks the authorship rule, as "location:line rule: authorship".</summary>
+    public void AddAuthorshipFindings(string location, IEnumerable<int> lines)
+    {
+        foreach (int line in lines)
+        {
+            _findings.Add($"{location}:{line} rule: {Authorship.RuleName}");
+            HasAuthorshipFindings = true;
         }
     }
 

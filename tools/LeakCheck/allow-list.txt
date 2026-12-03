@@ -68,3 +68,6 @@ Trickery
 War
 Death
 Tiamat
+Feywild
+Plane of Faerie
+Shadowfell
