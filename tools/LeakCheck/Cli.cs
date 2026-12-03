@@ -15,14 +15,29 @@ public static class Cli
 
     private const string Usage =
         "usage: LeakCheck [--repo <dir>] <command>\n"
-        + "  scan staged | scan tree | scan range <base> <head>\n"
+        + "  scan staged | scan tree | scan range <base> <head> | scan range --all <head> | scan message <file>\n"
         + "  canary\n"
         + "  build-hashes --names <file> --allow <file> --out <file>\n"
         + "  check-codeowners\n"
         + "  hook shell | hook edit   (Claude Code hook input on stdin)";
 
     /// <summary>The made-up canary name, built at run time so its two words never sit together in the source.</summary>
-    public static string CanaryName() => string.Concat("Quill", "ith") + " " + string.Concat("Varn", "moor");
+    public static string CanaryName() => CanaryFirstWord() + " " + CanarySecondWord();
+
+    /// <summary>
+    /// The canary's three forms, built at run time: 1 the two words with a space, 2 the two
+    /// capitalized words with none, 3 the two lowercase words with none (only a joined hash catches 3).
+    /// </summary>
+    public static IReadOnlyList<string> CanaryForms() =>
+    [
+        CanaryName(),
+        CanaryFirstWord() + CanarySecondWord(),
+        (CanaryFirstWord() + CanarySecondWord()).ToLowerInvariant(),
+    ];
+
+    private static string CanaryFirstWord() => string.Concat("Quill", "ith");
+
+    private static string CanarySecondWord() => string.Concat("Varn", "moor");
 
     public static int Run(
         IReadOnlyList<string> args, TextReader stdin, TextWriter stdout, TextWriter stderr,
@@ -62,8 +77,11 @@ public static class Cli
         {
             ["scan", "staged"] => Scan(Repo(repoOption), stdout, (scanner, report) => scanner.ScanStaged(report)),
             ["scan", "tree"] => Scan(Repo(repoOption), stdout, (scanner, report) => scanner.ScanTree(report)),
+            ["scan", "range", "--all", string historyHead] =>
+                Scan(Repo(repoOption), stdout, (scanner, report) => scanner.ScanHistory(historyHead, report)),
             ["scan", "range", string baseRef, string headRef] =>
                 Scan(Repo(repoOption), stdout, (scanner, report) => scanner.ScanRange(baseRef, headRef, report)),
+            ["scan", "message", string messagePath] => ScanMessage(Repo(repoOption), messagePath, stdout),
             ["canary"] => Canary(Repo(repoOption), stdout),
             ["build-hashes", .. string[] options] => BuildHashes(options, stdout),
             ["check-codeowners"] => CheckCodeOwners(Repo(repoOption), stdout),
@@ -90,6 +108,34 @@ public static class Cli
     {
         var report = new Report();
         scan(new RepoScanner(repo, new Git(repo), LoadMatcher(repo)), report);
+        return Finish(report, stdout);
+    }
+
+    private static int ScanMessage(string repo, string messagePath, TextWriter stdout)
+    {
+        Matcher matcher = LoadMatcher(repo);
+        string shown = matcher.HasHit(messagePath) ? "message file" : messagePath;
+        string text;
+        try
+        {
+            text = File.ReadAllText(messagePath);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new LeakCheckException($"the commit message file was not found: {shown}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new LeakCheckException($"the commit message file could not be read: {shown}");
+        }
+
+        var report = new Report();
+        new RepoScanner(repo, new Git(repo), matcher).ScanMessage(shown, text, report);
+        return Finish(report, stdout);
+    }
+
+    private static int Finish(Report report, TextWriter stdout)
+    {
         report.WriteTo(stdout);
         if (!report.HasFindings)
         {
@@ -97,18 +143,32 @@ public static class Cli
         }
 
         stdout.WriteLine("Remove the flagged text at each position (open the file there; the text is never shown). Never work around the check.");
+        if (report.HasAuthorshipFindings)
+        {
+            stdout.WriteLine(
+                "A \"rule: authorship\" finding means a commit message holds an AI co-author trailer, a session link or a "
+                + "generated-with line. The owner is the only author: remove that line.");
+        }
+
         return Findings;
     }
 
     private static int Canary(string repo, TextWriter stdout)
     {
-        if (LoadMatcher(repo).HasHit(CanaryName()))
+        Matcher matcher = LoadMatcher(repo);
+        IReadOnlyList<string> forms = CanaryForms();
+        List<int> missing = Enumerable.Range(1, forms.Count).Where(form => !matcher.HasHit(forms[form - 1])).ToList();
+        if (missing.Count == 0)
         {
-            stdout.WriteLine("canary found: the committed hash file catches the made-up test name.");
+            stdout.WriteLine(
+                $"canary found: the committed hash file catches all {forms.Count} forms of the made-up test name "
+                + "(1 spaced, 2 joined and capitalized, 3 joined and lowercase).");
             return Clean;
         }
 
-        stdout.WriteLine("canary NOT found: the committed hash file doesn't catch the made-up test name, so the leak check may be checking nothing.");
+        stdout.WriteLine(
+            $"canary NOT found: form(s) {string.Join(", ", missing)} of {forms.Count} (1 spaced, 2 joined and capitalized, "
+            + "3 joined and lowercase) aren't caught by the committed hash file, so the leak check may be checking nothing.");
         return Findings;
     }
 
@@ -123,12 +183,13 @@ public static class Cli
             throw new LeakCheckException("no names were left to hash, so no hash file was written.");
         }
 
-        HashFile.Write(outPath, result.SortedHashes, result.MaxWords);
+        HashFile.Write(outPath, result.SortedHashes, result.MaxWords, result.SortedJoinedHashes);
         stdout.WriteLine($"lines read: {result.LinesRead}");
         stdout.WriteLine($"blank or comment lines dropped: {result.BlankOrCommentDropped}");
         stdout.WriteLine($"allow-listed names dropped: {result.AllowListedDropped}");
         stdout.WriteLine($"duplicates dropped: {result.DuplicatesDropped}");
         stdout.WriteLine($"hashes written: {result.SortedHashes.Count}");
+        stdout.WriteLine($"joined forms written: {result.SortedJoinedHashes.Count}");
         stdout.WriteLine($"max-words: {result.MaxWords}");
         return Clean;
     }

@@ -1,0 +1,4 @@
+# Exemptions for the no-global-mutable-state test (GlobalStateTests, design doc 1.5).
+# One line per member: Namespace.Type.Member: reason. Nested types use +, as in reflection names.
+# Lines starting with # and blank lines are skipped. An exemption that matches no offending member fails the test.
+# This is a guard file (/tests/ in .github/guard-paths.txt): adding a line needs the owner's OK.

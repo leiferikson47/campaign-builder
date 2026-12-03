@@ -33,7 +33,7 @@ internal sealed class TempRepo : IDisposable
     {
         HashBuildResult built = HashBuilder.Build(names, new AllowList([]));
         Directory.CreateDirectory(PathOf("tools/LeakCheck"));
-        HashFile.Write(PathOf("tools/LeakCheck/nonsrd-names.sha256"), built.SortedHashes, built.MaxWords);
+        HashFile.Write(PathOf("tools/LeakCheck/nonsrd-names.sha256"), built.SortedHashes, built.MaxWords, built.SortedJoinedHashes);
         WriteFile("tools/LeakCheck/allow-list.txt", string.Join('\n', allowed ?? []) + "\n");
     }
 

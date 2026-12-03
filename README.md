@@ -12,7 +12,7 @@ After cloning, run this once in the repository folder:
 git config core.hooksPath .githooks
 ```
 
-It turns on the leak check, which runs before each commit and blocks text that must not be published.
+It turns on the leak check, which runs before each commit and push, checks commit messages, and blocks text that must not be published.
 
 ## How this project is built
 

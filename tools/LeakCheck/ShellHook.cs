@@ -5,15 +5,20 @@ namespace CampaignBuilder.LeakCheck;
 
 /// <summary>
 /// The Claude Code hook for shell commands (Bash and Monitor). It blocks a git commit or git push
-/// whose content has a hit, gh pr and gh issue commands whose text has a hit, and any command that
-/// names the private data folder together with a copy or a write. Other commands are allowed
-/// without running git. It reads the command as text; it is not a shell parser.
+/// whose content has a hit, gh pr and gh issue commands whose text has a hit, a git commit, gh pr or
+/// gh issue command whose text breaks the authorship rule, and any command that names the private
+/// data folder together with a copy or a write. Other commands are allowed without running git.
+/// It reads the command as text; it is not a shell parser.
 /// </summary>
 public sealed partial class ShellHook
 {
     private const string FixLeaks =
         "Remove the flagged text at each position (open the file there; this message never shows the text), then try again. "
         + "\"staged file #k\" means the k-th line of git diff --cached --name-only. Never work around the check.";
+
+    private const string AuthorshipHelp =
+        " A \"rule: authorship\" finding means the text holds an AI co-author trailer, a session link or a "
+        + "generated-with line. The owner is the only author: remove that line.";
 
     private static readonly string[] CopyCommands = ["cp", "mv", "rsync", "ln", "ditto", "install", "tee"];
 
@@ -87,10 +92,13 @@ public sealed partial class ShellHook
         {
             var report = new Report();
             report.AddHits("command text", _matcher.Value.FindHits(command));
+            report.AddAuthorshipFindings("command text", Authorship.FindLines(command, lineStartAfterQuote: true));
             if (report.HasFindings)
             {
                 return Blocked("gh command", "leak check on gh pr and gh issue text", report,
-                    "Remove the flagged text from the command, then try again. Never work around the check.");
+                    "Remove the flagged text from the command, then try again."
+                    + (report.HasAuthorshipFindings ? AuthorshipHelp : string.Empty)
+                    + " Never work around the check.");
             }
         }
 
@@ -98,6 +106,7 @@ public sealed partial class ShellHook
         {
             var report = new Report();
             report.AddHits("command text", _matcher.Value.FindHits(command));
+            report.AddAuthorshipFindings("command text", Authorship.FindLines(command, lineStartAfterQuote: true));
             var scanner = new RepoScanner(_repoRoot, _git, _matcher.Value);
             scanner.ScanStaged(report);
             if (adds || commitsAll)
@@ -108,7 +117,8 @@ public sealed partial class ShellHook
 
             if (report.HasFindings)
             {
-                return Blocked("git commit", "leak check before commit", report, FixLeaks);
+                return Blocked("git commit", "leak check before commit", report,
+                    FixLeaks + (report.HasAuthorshipFindings ? AuthorshipHelp : string.Empty));
             }
         }
 
@@ -121,7 +131,8 @@ public sealed partial class ShellHook
             if (report.HasFindings)
             {
                 return Blocked("git push", "leak check before push", report,
-                    "The commits being pushed hold flagged text. Stop and ask the owner how to fix those commits. Never work around the check.");
+                    "The commits being pushed hold flagged text. Stop and ask the owner how to fix those commits. Never work around the check."
+                    + (report.HasAuthorshipFindings ? AuthorshipHelp : string.Empty));
             }
         }
 

@@ -4,22 +4,44 @@ using System.Text;
 namespace CampaignBuilder.LeakCheck;
 
 /// <summary>
-/// The committed hash file: SHA-256 hashes of normalized non-SRD names, after a header of
-/// "# key: value" lines (format-version, normalization-version, max-words, count).
+/// The committed hash file: a header of "# key: value" lines, then one SHA-256 hash per line.
+/// Format version 2 (normalization version 2; max-words, name-count and hash-count) holds the
+/// hash of each normalized non-SRD name, and, marked "joined", the hash of each multi-word name's
+/// normalized words joined with no space. A format version 1 file is a tool error that says to
+/// rebuild the hashes.
 /// </summary>
 public sealed class HashFile
 {
-    /// <summary>The format version this tool reads and writes.</summary>
-    public const int FormatVersion = 1;
+    /// <summary>The format version this tool writes.</summary>
+    public const int FormatVersion = 2;
+
+    /// <summary>The normalization version this tool writes.</summary>
+    public const int NormalizationVersion = NameNormalizer.Version;
+
+    /// <summary>The word after a hash that marks it as a joined form.</summary>
+    public const string JoinedMarker = "joined";
+
+    private const string Description =
+        "# LeakCheck hash file. Each line below the header is the SHA-256 of one normalized non-SRD name, "
+        + "or, marked \"joined\", of a multi-word name's normalized words joined with no space.\n";
 
     public HashFile(IReadOnlySet<string> hashes, int maxWords)
+        : this(hashes, new HashSet<string>(StringComparer.Ordinal), maxWords)
+    {
+    }
+
+    public HashFile(IReadOnlySet<string> hashes, IReadOnlySet<string> joinedHashes, int maxWords)
     {
         Hashes = hashes;
+        JoinedHashes = joinedHashes;
         MaxWords = maxWords;
     }
 
-    /// <summary>The hashes, as 64-character lowercase hex strings.</summary>
+    /// <summary>The names' hashes, as 64-character lowercase hex strings.</summary>
     public IReadOnlySet<string> Hashes { get; }
+
+    /// <summary>The joined forms' hashes, as 64-character lowercase hex strings.</summary>
+    public IReadOnlySet<string> JoinedHashes { get; }
 
     /// <summary>The most words in any hashed name; the matcher tries runs up to this length.</summary>
     public int MaxWords { get; }
@@ -46,6 +68,7 @@ public sealed class HashFile
 
         var header = new Dictionary<string, string>(StringComparer.Ordinal);
         var hashes = new HashSet<string>(StringComparer.Ordinal);
+        var joinedHashes = new HashSet<string>(StringComparer.Ordinal);
         int hashLines = 0;
         for (int i = 0; i < lines.Length; i++)
         {
@@ -66,19 +89,35 @@ public sealed class HashFile
                 continue;
             }
 
-            if (!IsSha256Hex(line))
+            string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            bool joined = parts.Length == 2 && parts[1] == JoinedMarker;
+            if (!(parts.Length == 1 || joined) || !IsSha256Hex(parts[0]))
             {
-                throw new LeakCheckException($"line {i + 1} of the hash file is not a lowercase SHA-256 hash: {path}");
+                throw new LeakCheckException(
+                    $"line {i + 1} of the hash file is not a lowercase SHA-256 hash, alone or followed by \"{JoinedMarker}\": {path}");
             }
 
             hashLines++;
-            hashes.Add(line);
+            (joined ? joinedHashes : hashes).Add(parts[0]);
         }
 
-        RequireNumber(header, "format-version", FormatVersion, path);
-        RequireNumber(header, "normalization-version", NameNormalizer.Version, path);
+        int formatVersion = ReadNumber(header, "format-version", path);
+        if (formatVersion == 1)
+        {
+            throw new LeakCheckException(
+                "the hash file is format version 1, which this tool no longer reads; rebuild the hashes with the "
+                + $"build-hashes command (docs/plans/04-guard-follow-ups.md): {path}");
+        }
+
+        if (formatVersion != FormatVersion)
+        {
+            throw new LeakCheckException($"the hash file's format-version must be {FormatVersion}: {path}");
+        }
+
+        RequireNumber(header, "normalization-version", NormalizationVersion, path);
+        ReadNumber(header, "name-count", path);
         int maxWords = ReadNumber(header, "max-words", path);
-        int count = ReadNumber(header, "count", path);
+        int count = ReadNumber(header, "hash-count", path);
         if (maxWords < 1)
         {
             throw new LeakCheckException($"the hash file's max-words must be 1 or more: {path}");
@@ -94,21 +133,34 @@ public sealed class HashFile
             throw new LeakCheckException($"the hash file holds no hashes, so the check would check nothing: {path}");
         }
 
-        return new HashFile(hashes, maxWords);
+        return new HashFile(hashes, joinedHashes, maxWords);
     }
 
-    /// <summary>Writes a hash file with its header. The hashes must already be sorted.</summary>
-    public static void Write(string path, IReadOnlyList<string> sortedHashes, int maxWords)
+    /// <summary>
+    /// Writes a format version 2 hash file with its header. The name hashes and joined hashes must
+    /// already be sorted. A hash that is both is written once, as joined (the stricter rule).
+    /// </summary>
+    public static void Write(
+        string path, IReadOnlyList<string> sortedHashes, int maxWords, IReadOnlyList<string>? sortedJoinedHashes = null)
     {
+        IReadOnlyList<string> joined = sortedJoinedHashes ?? [];
+        var joinedSet = joined.ToHashSet(StringComparer.Ordinal);
+        List<string> bodyLines = sortedHashes
+            .Where(hash => !joinedSet.Contains(hash))
+            .Concat(joined.Select(hash => hash + " " + JoinedMarker))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
         var builder = new StringBuilder();
-        builder.Append("# LeakCheck hash file. Each line below the header is the SHA-256 of one normalized non-SRD name.\n");
+        builder.Append(Description);
         builder.Append(CultureInfo.InvariantCulture, $"# format-version: {FormatVersion}\n");
-        builder.Append(CultureInfo.InvariantCulture, $"# normalization-version: {NameNormalizer.Version}\n");
+        builder.Append(CultureInfo.InvariantCulture, $"# normalization-version: {NormalizationVersion}\n");
         builder.Append(CultureInfo.InvariantCulture, $"# max-words: {maxWords}\n");
-        builder.Append(CultureInfo.InvariantCulture, $"# count: {sortedHashes.Count}\n");
-        foreach (string hash in sortedHashes)
+        builder.Append(CultureInfo.InvariantCulture, $"# name-count: {sortedHashes.Count}\n");
+        builder.Append(CultureInfo.InvariantCulture, $"# hash-count: {bodyLines.Count}\n");
+        foreach (string line in bodyLines)
         {
-            builder.Append(hash).Append('\n');
+            builder.Append(line).Append('\n');
         }
 
         File.WriteAllText(path, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));

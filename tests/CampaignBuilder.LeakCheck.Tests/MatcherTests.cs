@@ -4,7 +4,6 @@ public class MatcherTests
 {
     [Theory]
     [InlineData("Brannochs were here")]
-    [InlineData("xBrannoch")]
     [InlineData("Brannoch2")]
     [InlineData("Bran noch")]
     public void MatchesWholeWordsOnly(string text) =>

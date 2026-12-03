@@ -27,16 +27,16 @@ public class HashFileTests
     public void AHashFileWithNoHashesIsAToolError()
     {
         using TempRepo repo = FolderWithAllowList();
-        repo.WriteFile(HashFile, "# format-version: 1\n# normalization-version: 1\n# max-words: 2\n# count: 0\n");
+        repo.WriteFile(HashFile, "# format-version: 2\n# normalization-version: 2\n# max-words: 2\n# name-count: 0\n# hash-count: 0\n");
         CliResult result = LeakCheckRunner.Run(repo.Root, ["canary"]);
         Assert.Equal(Cli.ErrorOrBlock, result.ExitCode);
         Assert.Contains("holds no hashes", result.Stderr);
     }
 
     [Theory]
-    [InlineData("# format-version: 1\n# normalization-version: 1\n# count: 1\n")]
+    [InlineData("# format-version: 2\n# normalization-version: 2\n# name-count: 1\n# hash-count: 1\n")]
     [InlineData("# format-version: 2\n# normalization-version: 1\n# max-words: 2\n# count: 1\n")]
-    [InlineData("# format-version: 1\n# normalization-version: 1\n# max-words: 2\n# count: 5\n")]
+    [InlineData("# format-version: 2\n# normalization-version: 2\n# max-words: 2\n# name-count: 1\n# hash-count: 5\n")]
     public void AHashFileWithABadHeaderIsAToolError(string header)
     {
         using TempRepo repo = FolderWithAllowList();

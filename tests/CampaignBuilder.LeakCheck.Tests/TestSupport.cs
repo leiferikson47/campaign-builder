@@ -48,6 +48,30 @@ internal static class HookInput
 
     public static string Monitor(JsonObject toolInput) => Json("Monitor", toolInput);
 
+    /// <summary>A Monitor call that runs a command, with the fields of the Monitor tool schema (Claude Code 2.1.334).</summary>
+    public static string MonitorCommand(string command) =>
+        Json("Monitor", new JsonObject { ["command"] = command, ["description"] = "test watch", ["timeout_ms"] = 300000 });
+
+    /// <summary>A Monitor call that watches a WebSocket, with the fields of the Monitor tool schema (Claude Code 2.1.334).</summary>
+    public static string MonitorWebSocket(string url) =>
+        Json("Monitor", new JsonObject
+        {
+            ["ws"] = new JsonObject { ["url"] = url, ["protocols"] = new JsonArray("v1") },
+            ["description"] = "test socket",
+            ["timeout_ms"] = 300000,
+        });
+
+    /// <summary>A NotebookEdit call, with the fields of the NotebookEdit tool schema (Claude Code 2.1.334).</summary>
+    public static string NotebookEdit(string notebookPath, string newSource) =>
+        Json("NotebookEdit", new JsonObject
+        {
+            ["notebook_path"] = notebookPath,
+            ["new_source"] = newSource,
+            ["cell_id"] = "cell-1",
+            ["cell_type"] = "markdown",
+            ["edit_mode"] = "insert",
+        });
+
     public static string Write(string filePath, string content) =>
         Json("Write", new JsonObject { ["file_path"] = filePath, ["content"] = content });
 
