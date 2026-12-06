@@ -65,7 +65,7 @@ sequenceDiagram
   participant D as library.db
   P->>P: read SRD 5.1 pages, normalize text, build entries
   P->>V: validate each output file
-  V-->>P: errors stop the run; nothing is written
+  V-->>P: errors stop the run, and nothing is written
   P->>J: write files (sorted, fixed formatting)
   I->>J: read every file
   I->>V: validate each file (size limits, schema)

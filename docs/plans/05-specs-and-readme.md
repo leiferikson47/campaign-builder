@@ -80,3 +80,7 @@ No commit carries an authorship trailer, session link or generated-with line.
 - SRD attribution: NOTICE now repeats the statement. The Core constant, the About screen, the snapshot test and the enforcement map row are still to do.
 - Support levels: the README now matches. The Overview and 1.1 already describe it this way.
 - Library schema spec and SRD parser spec: record their public paths, docs/specs/library-schema-v1.md and docs/specs/srd-parser-v1.md.
+
+## After the pull request opened
+
+GitHub couldn't draw the library schema spec's data-flow sequence diagram: Mermaid reads a semicolon as the end of a statement. The owner approved a one-line fix in the source doc (2026-12-05): "errors stop the run; nothing is written" became "errors stop the run, and nothing is written". The spec was re-exported (59714 bytes, SHA-256 cc6950f650d03a0e7a1eb97836a932c0f87e5bb087e002bce50a54786db31a45), copied in again with the same two line edits, and committed as a fifth commit.
