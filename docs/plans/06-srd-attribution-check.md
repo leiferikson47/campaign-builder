@@ -26,7 +26,7 @@ One pull request on branch handoff-06-srd-attribution-check, base main. Exactly 
 | File | Change |
 |---|---|
 | docs/plans/06-srd-attribution-check.md | new: this plan |
-| src/CampaignBuilder.Core/Licensing/srd51-attribution.txt | new: the input, copied with `cp` |
+| src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt | new: the input, copied with `cp` |
 | tests/CampaignBuilder.Core.Tests/SrdAttributionTests.cs | new: the test file as given in the handoff |
 | .github/guard-paths.txt | one line added |
 | .github/CODEOWNERS | one line added |
@@ -43,7 +43,7 @@ No other file changes. No app code, no Core .cs file, no .csproj change, no NuGe
    b. A newline is appended to the source file, and the source test fails.
    c. A line crediting the publisher by name is appended to README.md, and the README case fails.
    Show each failure message, then a clean `git status` and green tests.
-5. Commit 4, "guards: make the SRD attribution source a guard file": insert `/src/CampaignBuilder.Core/Licensing/srd51-attribution.txt` into guard-paths.txt, and the same path followed by the repo owner's handle into CODEOWNERS. These are single-line insertions, never a whole-file rewrite. Run `dotnet run --project tools/LeakCheck/LeakCheck.csproj -- --repo . check-codeowners` and show 0 problems.
+5. Commit 4, "guards: make the SRD attribution source a guard file": insert `/src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt` into guard-paths.txt, and the same path followed by the repo owner's handle into CODEOWNERS. These are single-line insertions, never a whole-file rewrite. Run `dotnet run --project tools/LeakCheck/LeakCheck.csproj -- --repo . check-codeowners` and show 0 problems.
 6. A one-time read-only reviewer subagent checks the four commits against the handoff's eight checks. Its tools are Read, Grep, Glob, and Bash only for git, diff, shasum and dotnet test. It fixes nothing and adds no file under .claude/. Its report goes to the owner.
 7. Only after the owner's OK: `scan range origin/main HEAD`, then push (no force, never main). Write the pull request body to $TMPDIR/handoff-06-pr.md from the owner's template and run `scan message` on it. After a second OK, open the pull request. Watch the three CI build jobs and report. No merge.
 
@@ -81,6 +81,7 @@ No commit carries an authorship trailer, session link or generated-with line.
 1. File count. The handoff's review check 1 says "exactly six files" but names five. Default: five is correct, and the reviewer is told to expect five. If a sixth file was meant, the owner names it.
 2. Base. The local `main` is behind origin/main. Default: branch from `origin/main` (ad45577) and leave the local `main` as it is.
 3. By-hand patterns. They aren't in the repo, and this chat doesn't have them. Default: the owner pastes the Handoff 05 pattern set, and no commit is staged until it arrives.
+4. .gitignore's never-commit rule srd51-* matched the planned name, so the public source is named srd-5.1-attribution.txt; .gitignore is unchanged (owner, 2026-12-05).
 
 ## Design document updates (to list in the pull request)
 
