@@ -2,7 +2,7 @@
 
 1. Design doc section: 1.4 Repository and licensing; Decisions "SRD attribution" (2026-11-27) and "SRD attribution check" (2026-12-04, questions 151–158); 1.5 enforcement map row "SRD attribution present". Source page: SRD 5.1 p.1.
 2. Boundaries touched: private data (the statement is public SRD 5.1 text, CC-BY-4.0); guard files (.github/guard-paths.txt and .github/CODEOWNERS, one line each). No IRuleset, IAiConnector, PlayerView, single writer or campaign history code.
-3. Unverified: `Convert.ToHexStringLower` (believed to exist from .NET 9 on; the projects target net10.0). The compiler settles it in commit 3. Nothing else.
+3. Unverified: none. `Convert.ToHexStringLower` was confirmed by the build in commit 3 (the projects target net10.0).
 4. Check: the three new tests in CampaignBuilder.Core.Tests (four test runs), LeakCheck (hooks, `scan staged`, `scan range`, `check-codeowners`), a by-hand pattern read of each staged diff, three failure demonstrations, and a one-time read-only reviewer.
 
 ## Context
@@ -27,7 +27,7 @@ One pull request on branch handoff-06-srd-attribution-check, base main. Exactly 
 |---|---|
 | docs/plans/06-srd-attribution-check.md | new: this plan |
 | src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt | new: the input, copied with `cp` |
-| tests/CampaignBuilder.Core.Tests/SrdAttributionTests.cs | new: the test file as given in the handoff |
+| tests/CampaignBuilder.Core.Tests/SrdAttributionTests.cs | new: the test file as given in the handoff, with SourcePath changed to the new source name (owner decision 4) |
 | .github/guard-paths.txt | one line added |
 | .github/CODEOWNERS | one line added |
 
@@ -44,7 +44,7 @@ No other file changes. No app code, no Core .cs file, no .csproj change, no NuGe
    c. A line crediting the publisher by name is appended to README.md, and the README case fails.
    Show each failure message, then a clean `git status` and green tests.
 5. Commit 4, "guards: make the SRD attribution source a guard file": insert `/src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt` into guard-paths.txt, and the same path followed by the repo owner's handle into CODEOWNERS. These are single-line insertions, never a whole-file rewrite. Run `dotnet run --project tools/LeakCheck/LeakCheck.csproj -- --repo . check-codeowners` and show 0 problems.
-6. A one-time read-only reviewer subagent checks the four commits against the handoff's eight checks. Its tools are Read, Grep, Glob, and Bash only for git, diff, shasum and dotnet test. It fixes nothing and adds no file under .claude/. Its report goes to the owner.
+6. A one-time read-only reviewer subagent checks the four commits against the handoff's eight checks. Its tools are Read, Grep, Glob, and Bash only for git, diff, shasum, wc, cmp and dotnet test. It fixes nothing and adds no file under .claude/. Its report goes to the owner.
 7. Only after the owner's OK: `scan range origin/main HEAD`, then push (no force, never main). Write the pull request body to $TMPDIR/handoff-06-pr.md from the owner's template and run `scan message` on it. After a second OK, open the pull request. Watch the three CI build jobs and report. No merge.
 
 No commit carries an authorship trailer, session link or generated-with line.
@@ -86,6 +86,6 @@ No commit carries an authorship trailer, session link or generated-with line.
 ## Design document updates (to list in the pull request)
 
 - 1.5 enforcement map, "SRD attribution present": now checked by SrdAttributionTests in CampaignBuilder.Core.Tests. The About screen half stays a gap until that screen exists (1.7).
-- Decisions, "SRD attribution check": done once Handoff 06 merges. The source path and the guard-file status are as recorded.
+- Decisions, "SRD attribution check": done once Handoff 06 merges. Record the source path as src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt: the recorded name, srd51-attribution.txt, matched .gitignore's never-commit rule srd51-*, so the public file was renamed and .gitignore is unchanged (owner decision 4). The guard-file status is as recorded.
 - Build order: mark Handoff 06 done when merged.
 - Follow-up (not in this pull request): CLAUDE.md's Commands section says Core.Tests has no tests. It needs a one-line update in a session whose guard allowance includes CLAUDE.md.
