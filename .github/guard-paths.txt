@@ -8,3 +8,4 @@
 /.gitattributes
 /Directory.Build.props
 /global.json
+/src/CampaignBuilder.Core/Licensing/srd-5.1-attribution.txt
